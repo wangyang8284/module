@@ -1,0 +1,21 @@
+#!name=YouTube Enhance (Local No-Worker)
+#!desc=纯本地去广告与界面增强，不经过任何第三方中转 Worker；列表/推荐/搜索广告由本地脚本清理，广告与追踪请求由规则本地拒绝
+#!arguments=屏蔽上传按钮:true,屏蔽选段按钮:true,屏蔽Shorts按钮:false,字幕翻译语言:off,启用调试模式:false
+#!arguments-desc=\n▶ 参数说明:\n\n - 屏蔽按钮: 默认开启，可手动切换\n\n - 调试模式: 默认关闭，非调试无需切换\n\n - 翻译语言: 默认关闭，可自定义语言代码\n\n\n▶ 语言代码:\n\n - 简中: zh-Hans，日语: ja，韩语: ko，西语: es，法语: fr\n\n▶ 与原版差异:\n\n - 已移除 request.js 中指向 init-stream.maasea.workers.dev 的 Worker 重定向\n - 视频流内贴片广告改由本地规则拦截，不再把播放地址/客户端密钥发往第三方
+
+[Script]
+# 仅保留响应改写: 本地清理首页/推荐/搜索/Shorts 广告条目、隐藏按钮、字幕翻译、PIP/后台播放增强
+youtube.response = type=http-response, pattern=^https:\/\/youtubei\.googleapis\.com\/(youtubei\/v1\/(browse|next|player|search|reel\/reel_watch_sequence|guide|account\/get_setting|get_watch|log_event|config))(\?(.*))?$, requires-body=1, max-size=-1, binary-body-mode=1, script-path=https://raw.githubusercontent.com/wangyang8284/module/refs/heads/main/youtube.response.js, argument="{"captionLang":"{{{字幕翻译语言}}}","blockUpload":{{{屏蔽上传按钮}}},"blockImmersive":{{{屏蔽选段按钮}}},"blockShorts":{{{屏蔽Shorts按钮}}},"debug":{{{启用调试模式}}}}"
+
+[URL Rewrite]
+# ======= 视频广告流(googlevideo) 本地拒绝，不再走 Worker 中转 =======
+^https?:\/\/[\w-]+\.googlevideo\.com\/(?!(dclk_video_ads|videoplayback\?)).+&oad url reject-200
+
+# ======= 通用广告与追踪上报 本地拒绝 =======
+^https?:\/\/(www|s)\.youtube\.com\/api\/stats\/ads url reject-200
+^https?:\/\/(www|s)\.youtube\.com\/(pagead|ptracking) url reject-200
+^https?:\/\/s\.youtube\.com\/api\/stats\/qoe\?adcontext url reject-200
+
+[MITM]
+# youtubei: 响应脚本本地改写; googlevideo: 必须保留在 MITM 名单，否则息屏后台播放时视频流连接会被挂起、导致息屏无声
+hostname = %APPEND% *.googlevideo.com, youtubei.googleapis.com
