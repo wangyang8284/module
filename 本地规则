@@ -1,5 +1,5 @@
-#!name=本地规则(纯IP代理优化版)
-#!desc=自定义模块 - 强制 192.168.0.0/16 网段走代理，针对纯 IP 访问进行了零延迟优化，永不覆盖。
+#!name=本地规则(WireGuard内网回连版)
+#!desc=自定义模块 - 192.168.0.0/16 内网网段经 WireGuard 代理回连；Apple TV(192.168.50.18) 本地直连；纯 IP 匹配 NO-RESOLVE，不做 DNS 解析。
 
 [General]
 # 关闭 IPv6 支持。防止部分 IPv6 流量绕过小火箭分流规则，确保流量百分百可控
@@ -26,8 +26,10 @@ dns-server = system
 [Rule]
 # 【核心路由规则】
 # IP-CIDR：匹配目标为 192.168.0.0/16 网段的所有 IP
-# PROXY：强制将该流量送入你的代理节点进行转发
-# NO-RESOLVE：针对你“纯 IP 访问”的场景，告诉小火箭无需浪费时间去请求 DNS 解析，直接秒匹配、零延迟投递流量
+# PROXY：强制将该流量送入 WireGuard 代理节点转发回内网
+# NO-RESOLVE：纯 IP 访问场景，无需请求 DNS 解析，直接匹配投递流量
 
+# Apple TV（192.168.50.18）：本地局域网直连，不绕隧道；外网不访问该设备
 IP-CIDR,192.168.50.18/32,DIRECT,NO-RESOLVE
+# 其余 192.168.0.0/16 内网网段：经 WireGuard 代理回连
 IP-CIDR,192.168.0.0/16,PROXY,NO-RESOLVE
